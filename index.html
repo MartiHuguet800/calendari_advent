@@ -104,24 +104,24 @@
         </div>
         <div class="admin__top-actions">
           <button class="btn btn--ghost" type="button" data-copy-link>Copia l'enllaç</button>
-          <button class="btn btn--ghost" type="button" id="logoutBtn" hidden>Surt</button>
+          <button class="btn btn--ghost" type="button" id="logoutBtn" hidden>Tanca l'edició</button>
           <button class="icon-btn icon-btn--close" type="button" id="closeAdminBtn" aria-label="Tanca el panell">×</button>
         </div>
       </header>
 
-      <!-- Login -->
+      <!-- Avís abans de l'edició (sense contrasenya) -->
       <div class="admin__login" id="adminLogin">
-        <div class="login-card">
+        <div class="login-card login-card--warning">
           <div class="login-card__icon">♥</div>
-          <h3>Protegit amb el teu PIN</h3>
-          <p>Introdueix el PIN de 6 dígits que vas triar per personalitzar el calendari.</p>
-          <form id="loginForm">
-            <label class="sr-only" for="pinInput">PIN de 6 dígits</label>
-            <input id="pinInput" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" pattern="[0-9]{6}" placeholder="••••••" required>
-            <button class="btn btn--gold" type="submit">Entrar</button>
-          </form>
-          <button class="link-btn" type="button" id="changePinFirstBtn" hidden>Hem canviat la contrasenya? Canvia el PIN</button>
+          <h3>Aquesta part és només per a mi</h3>
+          <p>Si ets la meva nòvia, no entris aquí: el teu lloc és el calendari de dalt, on cada dia t'espera una sorpresa preparada amb molt d'amor. ♥</p>
+          <div class="warning-box">
+            <strong>Avís important</strong>
+            <p>Com que no hi ha contrasenya, qualsevol persona amb l'enllaç podria canviar les fotos i els missatges. No comparteixis aquesta zona d'edició amb ningú.</p>
+          </div>
           <p class="notice" id="setupNotice" hidden></p>
+          <button class="btn btn--gold" type="button" id="enterAdminBtn">Sóc jo, vull editar</button>
+          <button class="link-btn" type="button" id="backToCalendarBtn">Torna al calendari ♥</button>
         </div>
       </div>
 
@@ -174,13 +174,6 @@
               <p class="setting-card__hint">Aquest és l'enllaç que li has d'enviar:</p>
               <div class="link-box"><span id="shareUrl"></span><button type="button" data-copy-link>Copia</button></div>
               <p class="setting-card__hint">Per provar-ho tot obert, afegeix <code>?preview=1</code> a l'enllaç. Només funciona si has entrat al panell en aquest navegador.</p>
-              <button class="btn btn--ghost btn--small" type="button" id="changePinBtn">Canviar el PIN</button>
-              <div class="pin-change" id="pinChange" hidden>
-                <label class="sr-only" for="newPinInput">Nou PIN de 6 dígits</label>
-                <input id="newPinInput" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="Nou PIN (6 dígits)">
-                <button class="btn btn--gold btn--small" type="button" id="savePinBtn">Desar</button>
-                <button class="link-btn" type="button" id="cancelPinBtn">Cancel·la</button>
-              </div>
             </article>
           </div>
         </section>

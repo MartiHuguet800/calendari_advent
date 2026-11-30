@@ -2,13 +2,9 @@
 -- CONFIGURACIÓ INICIAL — Calendari d'advent ❤️
 -- Copia aquest fitxer sencer a Supabase → SQL Editor → New query → Run
 --
--- DESPRÉS D'EXECUTAR AQUEST SQL cal crear l'usuari administrador des del
--- panell de Supabase (no des de SQL), perquè Supabase generi un usuari vàlid:
---   Authentication → Users → Add user
---   Email: admin@advent.local
---   Password: el teu PIN de 6 dígits
---   Auto Confirm User: ACTIVAT
---   Create user: prem el botó
+-- NOTA DE SEGURETAT: aquesta versió no demana PIN. La zona d'edició
+-- està protegida només per un avís a la web, així que qualsevol persona
+-- amb l'enllaç podria modificar les dades. No compartis l'enllaç d'edició.
 -- ============================================================
 
 -- ------------------------------------------------------------
@@ -25,7 +21,7 @@ create table if not exists public.calendar_days (
 alter table public.calendar_days enable row level security;
 
 grant select on public.calendar_days to anon, authenticated;
-grant insert, update, delete on public.calendar_days to authenticated;
+grant insert, update, delete on public.calendar_days to anon, authenticated;
 
 drop policy if exists "Lectura publica dels dies" on public.calendar_days;
 create policy "Lectura publica dels dies"
@@ -34,9 +30,9 @@ create policy "Lectura publica dels dies"
 
 drop policy if exists "Escritura nomes administrador" on public.calendar_days;
 create policy "Escritura nomes administrador"
-  on public.calendar_days for all to authenticated
-  using (auth.jwt() ->> 'email' = 'admin@advent.local')
-  with check (auth.jwt() ->> 'email' = 'admin@advent.local');
+  on public.calendar_days for all to anon, authenticated
+  using (true)
+  with check (true);
 
 -- ------------------------------------------------------------
 -- 2. Ajustos (missatge final i música)
@@ -58,7 +54,7 @@ values (1,
 alter table public.admin_settings enable row level security;
 
 grant select on public.admin_settings to anon, authenticated;
-grant insert, update, delete on public.admin_settings to authenticated;
+grant insert, update, delete on public.admin_settings to anon, authenticated;
 
 drop policy if exists "Lectura publica dels ajustos" on public.admin_settings;
 create policy "Lectura publica dels ajustos"
@@ -67,9 +63,9 @@ create policy "Lectura publica dels ajustos"
 
 drop policy if exists "Escritura ajustos nomes administrador" on public.admin_settings;
 create policy "Escritura ajustos nomes administrador"
-  on public.admin_settings for all to authenticated
-  using (auth.jwt() ->> 'email' = 'admin@advent.local')
-  with check (auth.jwt() ->> 'email' = 'admin@advent.local');
+  on public.admin_settings for all to anon, authenticated
+  using (true)
+  with check (true);
 
 -- ------------------------------------------------------------
 -- 3. Emmagatzematge de fotos i música
@@ -89,9 +85,9 @@ create policy "Fotos publiques"
 
 drop policy if exists "Admin puja i esborra fotos" on storage.objects;
 create policy "Admin puja i esborra fotos"
-  on storage.objects for all to authenticated
-  using (bucket_id = 'advent-photos' and auth.jwt() ->> 'email' = 'admin@advent.local')
-  with check (bucket_id = 'advent-photos' and auth.jwt() ->> 'email' = 'admin@advent.local');
+  on storage.objects for all to anon, authenticated
+  using (bucket_id = 'advent-photos')
+  with check (bucket_id = 'advent-photos');
 
 drop policy if exists "Musica publica" on storage.objects;
 create policy "Musica publica"
@@ -100,9 +96,9 @@ create policy "Musica publica"
 
 drop policy if exists "Admin puja i esborra musica" on storage.objects;
 create policy "Admin puja i esborra musica"
-  on storage.objects for all to authenticated
-  using (bucket_id = 'advent-music' and auth.jwt() ->> 'email' = 'admin@advent.local')
-  with check (bucket_id = 'advent-music' and auth.jwt() ->> 'email' = 'admin@advent.local');
+  on storage.objects for all to anon, authenticated
+  using (bucket_id = 'advent-music')
+  with check (bucket_id = 'advent-music');
 
 -- ------------------------------------------------------------
 -- 4. Dades inicials opcionals (un missatge de mostra per dia)

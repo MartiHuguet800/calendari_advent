@@ -1,45 +1,38 @@
 -- ============================================================
--- REPARACIÓ DE L'USUARI ADMINISTRADOR ❤️
--- Fes servir aquest fitxer si el login et dona
--- "Database error querying schema" o el PIN no funciona.
+-- MODE SENSE CONTRASENYA ❤️
+-- Executa aquest fitxer si ja havies executat el setup.sql anterior
+-- amb PIN i vols que l'edició funcioni només amb l'avís de la web.
 --
--- ORDRE:
--- 1) Supabase → Authentication → Users → troba admin@advent.local → Delete.
--- 2) Authentication → Users → Add user:
---      Email: admin@advent.local
---      Password: el teu PIN de 6 dígits (p. ex. 123456)
---      Auto Confirm User: ACTIVAT
---    → Create user.
--- 3) Enganxa aquest SQL a SQL Editor → New query → Run.
--- 4) Torna a obrir la web i entra amb el PIN.
+-- ⚠️ ATENCIÓ: això permet escriure a qualsevol persona que tingui
+-- l'enllaç i la clau pública. No comparteixis la zona d'edició.
+--
+-- ORDRE: SQL Editor → New query → enganxa tot això → Run.
 -- ============================================================
 
--- Permisos d'escriptura: només l'usuari amb aquest correu.
--- Així no depenem d'un ID d'usuari creat a mà.
+grant insert, update, delete on public.calendar_days to anon, authenticated;
+grant insert, update, delete on public.admin_settings to anon, authenticated;
 
 drop policy if exists "Escritura nomes administrador" on public.calendar_days;
 create policy "Escritura nomes administrador"
-  on public.calendar_days for all to authenticated
-  using (auth.jwt() ->> 'email' = 'admin@advent.local')
-  with check (auth.jwt() ->> 'email' = 'admin@advent.local');
+  on public.calendar_days for all to anon, authenticated
+  using (true) with check (true);
 
 drop policy if exists "Escritura ajustos nomes administrador" on public.admin_settings;
 create policy "Escritura ajustos nomes administrador"
-  on public.admin_settings for all to authenticated
-  using (auth.jwt() ->> 'email' = 'admin@advent.local')
-  with check (auth.jwt() ->> 'email' = 'admin@advent.local');
+  on public.admin_settings for all to anon, authenticated
+  using (true) with check (true);
 
 drop policy if exists "Admin puja i esborra fotos" on storage.objects;
 create policy "Admin puja i esborra fotos"
-  on storage.objects for all to authenticated
-  using (bucket_id = 'advent-photos' and auth.jwt() ->> 'email' = 'admin@advent.local')
-  with check (bucket_id = 'advent-photos' and auth.jwt() ->> 'email' = 'admin@advent.local');
+  on storage.objects for all to anon, authenticated
+  using (bucket_id = 'advent-photos')
+  with check (bucket_id = 'advent-photos');
 
 drop policy if exists "Admin puja i esborra musica" on storage.objects;
 create policy "Admin puja i esborra musica"
-  on storage.objects for all to authenticated
-  using (bucket_id = 'advent-music' and auth.jwt() ->> 'email' = 'admin@advent.local')
-  with check (bucket_id = 'advent-music' and auth.jwt() ->> 'email' = 'admin@advent.local');
+  on storage.objects for all to anon, authenticated
+  using (bucket_id = 'advent-music')
+  with check (bucket_id = 'advent-music');
 
--- Si encara tens la funció auxiliar del script anterior, la retirem.
+-- Ja no cal la funció de xifrat del PIN.
 drop function if exists public.advent_hash(text);
