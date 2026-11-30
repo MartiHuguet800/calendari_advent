@@ -318,8 +318,12 @@ main { position: relative; z-index: 3; }
 .day-card__photo {
   position: relative; border-radius: 14px; overflow: hidden; background: linear-gradient(140deg, #f3dfd6, #e7c6bd);
   box-shadow: 0 14px 30px rgba(59, 26, 34, .18), inset 0 0 0 1px rgba(255, 255, 255, .7);
+  display: grid; place-items: center;
 }
-.day-card__photo img { width: 100%; max-height: 44vh; min-height: 180px; object-fit: cover; animation: photoReveal .8s var(--ease) both; }
+.day-card__photo img {
+  display: block; width: auto; height: auto; max-width: 100%; max-height: 65vh;
+  object-fit: contain; animation: photoReveal .8s var(--ease) both;
+}
 @keyframes photoReveal { from { opacity: 0; transform: scale(1.09); } }
 .day-card__placeholder {
   min-height: 200px; display: grid; place-items: center; font-family: var(--serif); font-style: italic;
@@ -460,7 +464,7 @@ body.is-locked { overflow: hidden; }
   display: grid; place-items: center; text-align: center; transition: border-color .25s, background .25s;
 }
 .dropzone:hover, .dropzone.is-dragover { border-color: var(--wine-600); background: rgba(246, 216, 216, .5); }
-.dropzone img { width: 100%; max-height: 320px; min-height: 190px; object-fit: cover; }
+.dropzone img { display: block; width: auto; height: auto; max-width: 100%; max-height: 320px; object-fit: contain; background: rgba(255, 255, 255, .4); }
 .dropzone__empty { padding: 20px; color: var(--wine-700); display: flex; flex-direction: column; align-items: center; gap: 5px; }
 .dropzone__empty span { font-size: 30px; color: #e38fa0; }
 .dropzone__empty strong { font-family: var(--serif); font-size: 19px; font-style: italic; }

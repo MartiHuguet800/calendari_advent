@@ -33,7 +33,7 @@ Això crea:
 - els contenidors de fotos i música,
 - les regles de lectura pública i escriptura per a l'edició.
 
-**Si ja havies executat la versió anterior amb PIN**, executa també `supabase/fix-admin.sql` per actualitzar els permisos. No cal crear cap usuari ni configurar correus.
+**Si al desar un dia surt un error de permisos** (`No s'ha pogut desar...`, `row-level security` o `permission denied`), executa també `supabase/fix-admin.sql` sencer a **SQL Editor → Run**. Corregeix els permisos de les taules i de les fotos.
 
 ---
 
@@ -96,7 +96,7 @@ Obre'l: hauries de veure el calendari. Si no surten els missatges, espera un min
 No. Estan desades a Supabase (núvol). Els missatges també.
 
 **El panell no desa res.**
-Comprova que has executat `setup.sql` (o `fix-admin.sql` si venies de la versió amb PIN) i que `config.js` té la URL i la clau públiques correctes.
+Executa `supabase/fix-admin.sql` sencer a **SQL Editor → Run** (treu els bloquejos de permisos) i comprova que `config.js` té la URL i la clau públiques correctes. Si continua, mira la consola del navegador (F12) i envia'm el missatge vermell.
 
 **La web va lenta la primera vegada després de molt temps.**
 El pla gratuït de Supabase posa en pausa els projectes inactius després d'una setmana. La primera visita els desperta i pot trigar uns segons.
@@ -120,7 +120,7 @@ GitHub Pages pot tenir cache. Fes `Ctrl+F5` o espera uns minuts.
 | `app.js` | Lògica: dates, obertura de dies, Supabase, música i focs artificials |
 | `config.js` | La teva URL i clau pública de Supabase |
 | `supabase/setup.sql` | Crea taules, continguts, contenidors i permisos |
-| `supabase/fix-admin.sql` | Actualitza els permisos si venies de la versió amb PIN |
+| `supabase/fix-admin.sql` | Repara els permisos si no es pot desar res |
 | `SETUP.md` | Aquesta guia |
 
 Fet amb amor. ♥

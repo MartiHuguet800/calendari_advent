@@ -587,8 +587,11 @@ async function saveDay(day) {
     closeEditor();
     toast(`Dia ${day} desat amb molt d'amor ♥`);
   } catch (err) {
-    console.error(err);
-    toast('No s\'ha pogut desar el dia. Comprova la connexió i els permisos.');
+    console.error('Error en desar el dia:', err);
+    const detail = err?.message || err?.error_description || '';
+    toast(detail
+      ? 'No s\'ha pogut desar: ' + detail
+      : 'No s\'ha pogut desar el dia. Comprova la connexió i els permisos.');
   } finally {
     submit.disabled = false;
     submit.textContent = 'Desa el dia';
