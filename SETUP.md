@@ -21,17 +21,24 @@ Temps estimat: **10 minuts**. No cal saber programar.
 
 ## 2. Executa l'script de configuració
 
-1. **Abans de res, tria el teu PIN de 6 dígits.** Al fitxer `supabase/setup.sql`, cerca `123456` (línia 31) i canvia'l pel teu PIN dins d'`advent_hash('123456')`. No el perdis.
+1. Tria el teu **PIN de 6 dígits** (serà la contrasenya de l'admin). No el perdis.
 2. A Supabase, al menú lateral: **SQL Editor → New query**.
 3. Copia **tot el contingut** de `supabase/setup.sql` i enganxa'l a l'editor.
-4. Fes clic a **Run**. Ha de sortir `Success. No rows returned` (o similar). Si surt algun error, copia'l i torna-ho a executar després de revisar el PIN.
+4. Fes clic a **Run**. Ha de sortir `Success. No rows returned` (o similar).
 
 Això crea:
 - les 24 finestretes amb missatges de mostra (després els substituiràs),
 - la taula d'ajustos amb el missatge final,
 - els contenidors de fotos i música,
-- l'usuari administrador protegit amb el teu PIN,
-- les regles de seguretat: tothom pot **llegir**, només tu pots **escriure**.
+- les regles de seguretat: tothom pot **llegir**, només l'admin pot **escriure**.
+
+**5. Crea l'usuari administrador al panell de Supabase** (important: no des de SQL, perquè un usuari insertat a mà pot quedar mal format i el login falla):
+
+- **Authentication → Users → Add user**
+- **Email:** `admin@advent.local`
+- **Password:** el teu PIN de 6 dígits
+- Activa **Auto Confirm User**
+- Fes clic a **Create user**
 
 ---
 
@@ -50,24 +57,24 @@ A més, a **Authentication → URL Configuration**, posa com a **Site URL** l'en
 ## 4. Connecta la web amb Supabase
 
 1. A Supabase: **Project Settings → API**.
-2. Copia **Project URL** i **anon / public key** (la clau llarga que comença per `eyJ...`).
+2. Copia **Project URL** i la clau pública (**Publishable key**, que comença per `sb_publishable_...`; també serveix l'anon clàssica `eyJ...`).
 3. Obre `config.js` i substitueix els dos camps buits:
 
 ```js
 SUPABASE_URL: 'https://xxxxxx.supabase.co',
-SUPABASE_ANON_KEY: 'eyJhbGciOi...',
+SUPABASE_ANON_KEY: 'sb_publishable_...',
 ```
 
-4. Desa el fitxer.
+4. Desa el fitxer. **No facis servir** la clau `service_role` / `sb_secret_...`.
 
-> La clau `anon` és pública per disseny: està bé que sigui visible al codi. La seguretat real està a les regles SQL (RLS) i al PIN, no a amagar la clau.
+> La clau pública és visible al codi per disseny. La seguretat real està a les regles SQL (RLS) i al PIN.
 
 ---
 
 ## 5. Puja la web a GitHub Pages
 
 1. Crea un repositori nou a GitHub (pot ser privat o públic; per a Pages ha de ser públic si tens compte gratuït).
-2. Puja **tots els fitxers** d'aquesta carpeta (`index.html`, `styles.css`, `app.js`, `config.js`, `favicon.svg`, `supabase/setup.sql`, `SETUP.md`).
+2. Puja **tots els fitxers** d'aquesta carpeta (`index.html`, `styles.css`, `app.js`, `config.js`, `favicon.svg`, `supabase/setup.sql`, `supabase/fix-admin.sql`, `SETUP.md`).
 3. Al repositori: **Settings → Pages**.
    - **Source:** `Deploy from a branch`
    - **Branch:** `main` / **Folder:** `/ (root)`
@@ -95,13 +102,7 @@ Obre l'enllaç: hauries de veure el calendari. Si encara no surten els missatges
 
 Dins del panell: **Missatge i música → Canviar el PIN → Desar**.
 
-Si alguna vegada el perds i ja no pots entrar, canvia'l directament a Supabase → SQL Editor:
-
-```sql
-update auth.users
-set encrypted_password = public.advent_hash('NOU_PIN')
-where id = '11111111-1111-1111-1111-111111111111';
-```
+Si alguna vegada el perds i ja no pots entrar, canvia'l a Supabase → **Authentication → Users** → clica l'usuari `admin@advent.local` → **Change password** → desa. També pots esborrar l'usuari i tornar-lo a crear amb el PIN nou (pas 2.5).
 
 ---
 
@@ -124,6 +125,13 @@ No. Estan desades a Supabase (emmagatzematge al núvol). Els missatges també.
 
 **Qui pot veure les fotos?**
 Qualsevol persona amb l'enllaç públic. Els contenidors són públics perquè el navegador pugui mostrar les imatges, però ningú no pot modificar res sense el PIN. No compartis l'enllaç si vols mantenir-ho en privat.
+
+**El PIN em diu que no és correcte, però el meu PIN és el correcte.**
+Si a la consola del navegador (F12) surt `Database error querying schema`, l'usuari administrador està mal format. Fes això:
+1. Supabase → **Authentication → Users** → esborra `admin@advent.local`.
+2. Torna a crear-lo amb **Add user** (correu `admin@advent.local`, PIN, **Auto Confirm User** actiu).
+3. Enganxa `supabase/fix-admin.sql` a **SQL Editor → Run**.
+4. Actualitza la web amb `Ctrl+F5` i entra amb el PIN.
 
 **Per què no pujo una foto?**
 El límit configurat és de 12 MB per foto. Comprimeix-la una mica (1600–2000 px de ample és suficient) o prova amb un altre navegador.
@@ -148,8 +156,9 @@ GitHub Pages pot tenir cache. Fes `Ctrl+F5` o espera uns minuts. Si el repo és 
 | `index.html` | Estructura de la web, calendari i panell |
 | `styles.css` | Disseny, animacions i adaptació a mòbil |
 | `app.js` | Lògica: dates, obertura de dies, Supabase, música i focs artificials |
-| `config.js` | Les teves claus de Supabase i el PIN esperat |
-| `supabase/setup.sql` | Crea taules, usuaris, contenidors i permisos |
+| `config.js` | La teva URL i clau pública de Supabase |
+| `supabase/setup.sql` | Crea taules, continguts, contenidors i permisos |
+| `supabase/fix-admin.sql` | Repara els permisos si el PIN falla amb error de schema |
 | `SETUP.md` | Aquesta guia |
 
 Fet amb amor. ♥

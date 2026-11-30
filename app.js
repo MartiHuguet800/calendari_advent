@@ -680,7 +680,18 @@ function bindEvents() {
     btn.disabled = true; btn.textContent = 'Entrant...';
     const { data, error } = await supabase.auth.signInWithPassword({ email: CONFIG.ADMIN_EMAIL, password: pin });
     btn.disabled = false; btn.textContent = 'Entrar';
-    if (error || !data.session) { toast('Aquest PIN no és correcte.'); return; }
+    if (error || !data.session) {
+      console.error('Error en iniciar sessió a Supabase:', error);
+      const msg = error?.message || '';
+      if (/email not confirmed/i.test(msg)) {
+        toast('El correu de l\'admin no està confirmat. Desactiva "Confirm email" a Supabase.');
+      } else if (/invalid login credentials|invalid password|user not found/i.test(msg)) {
+        toast('Supabase no reconeix aquest PIN. Comprova que has executat setup.sql al projecte correcte.');
+      } else {
+        toast('No s\'ha pogut entrar: ' + (msg || 'PIN incorrecte.'));
+      }
+      return;
+    }
     state.user = data.user;
     els.pinInput.value = '';
     showAdminMain();

@@ -8,10 +8,9 @@ export const CONFIG = {
   SUPABASE_URL: 'https://wscvnzaafhggiljdzlya.supabase.co',
   SUPABASE_ANON_KEY: 'sb_publishable_aeXSrC6P18zbF2h_SexuRQ_r94bUSh9',
 
-  // L'usuari administrador que crea l'script SQL. No cal canviar-ho
-  // llevat que també ho canviïs a supabase/setup.sql.
+  // Correu de l'usuari administrador creat a Supabase → Authentication → Users.
+  // Ha de coincidir amb el de les regles de permisos del SQL.
   ADMIN_EMAIL: 'admin@advent.local',
-  ADMIN_UUID: '11111111-1111-1111-1111-111111111111',
 
   // Buckets d'emmagatzematge creats per l'script SQL
   PHOTO_BUCKET: 'advent-photos',

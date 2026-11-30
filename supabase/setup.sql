@@ -2,55 +2,17 @@
 -- CONFIGURACIÓ INICIAL — Calendari d'advent ❤️
 -- Copia aquest fitxer sencer a Supabase → SQL Editor → New query → Run
 --
--- ABANS D'EXECUTAR: canvia 123456 pel teu PIN de 6 dígits (línia 31).
--- També pots canviar-lo després al panell → Missatge i música → Canviar el PIN.
+-- DESPRÉS D'EXECUTAR AQUEST SQL cal crear l'usuari administrador des del
+-- panell de Supabase (no des de SQL), perquè Supabase generi un usuari vàlid:
+--   Authentication → Users → Add user
+--   Email: admin@advent.local
+--   Password: el teu PIN de 6 dígits
+--   Auto Confirm User: ACTIVAT
+--   Create user: prem el botó
 -- ============================================================
 
-create extension if not exists pgcrypto with schema extensions;
-
--- Funció auxiliar per xifrar el PIN (funciona tant si pgcrypto és a
--- extensions com a public)
-create or replace function public.advent_hash(p_text text) returns text
-language plpgsql stable security definer set search_path = public, extensions as $$
-begin
-  return crypt(p_text, gen_salt('bf'));
-end;
-$$;
-
 -- ------------------------------------------------------------
--- 1. Usuari administrador (el PIN és la seva contrasenya)
--- ------------------------------------------------------------
-insert into auth.users (
-  instance_id, id, aud, role, email, encrypted_password,
-  email_confirmed_at, last_sign_in_at, raw_app_meta_data,
-  raw_user_meta_data, created_at, updated_at
-) values (
-  '00000000-0000-0000-0000-000000000000',
-  '11111111-1111-1111-1111-111111111111',
-  'authenticated', 'authenticated', 'admin@advent.local',
-  public.advent_hash('123456'),  -- ← CANVIA EL PIN AQUÍ
-  now(), now(),
-  '{"provider":"email","providers":["email"]}'::jsonb,
-  '{}'::jsonb, now(), now()
-) on conflict (id) do nothing;
-
-insert into auth.identities (
-  id, user_id, provider_id, identity_data, provider,
-  last_sign_in_at, created_at, updated_at
-) values (
-  gen_random_uuid(),
-  '11111111-1111-1111-1111-111111111111'::uuid,
-  'admin@advent.local',
-  jsonb_build_object(
-    'sub', '11111111-1111-1111-1111-111111111111',
-    'email', 'admin@advent.local',
-    'email_verified', true
-  ),
-  'email', now(), now(), now()
-) on conflict do nothing;
-
--- ------------------------------------------------------------
--- 2. Taula dels 24 dies
+-- 1. Taula dels 24 dies
 -- ------------------------------------------------------------
 create table if not exists public.calendar_days (
   day integer primary key check (day between 1 and 24),
@@ -73,11 +35,11 @@ create policy "Lectura publica dels dies"
 drop policy if exists "Escritura nomes administrador" on public.calendar_days;
 create policy "Escritura nomes administrador"
   on public.calendar_days for all to authenticated
-  using (auth.uid() = '11111111-1111-1111-1111-111111111111'::uuid)
-  with check (auth.uid() = '11111111-1111-1111-1111-111111111111'::uuid);
+  using (auth.jwt() ->> 'email' = 'admin@advent.local')
+  with check (auth.jwt() ->> 'email' = 'admin@advent.local');
 
 -- ------------------------------------------------------------
--- 3. Ajustos (missatge final i música)
+-- 2. Ajustos (missatge final i música)
 -- ------------------------------------------------------------
 create table if not exists public.admin_settings (
   id integer primary key check (id = 1),
@@ -106,11 +68,11 @@ create policy "Lectura publica dels ajustos"
 drop policy if exists "Escritura ajustos nomes administrador" on public.admin_settings;
 create policy "Escritura ajustos nomes administrador"
   on public.admin_settings for all to authenticated
-  using (auth.uid() = '11111111-1111-1111-1111-111111111111'::uuid)
-  with check (auth.uid() = '11111111-1111-1111-1111-111111111111'::uuid);
+  using (auth.jwt() ->> 'email' = 'admin@advent.local')
+  with check (auth.jwt() ->> 'email' = 'admin@advent.local');
 
 -- ------------------------------------------------------------
--- 4. Emmagatzematge de fotos i música
+-- 3. Emmagatzematge de fotos i música
 -- ------------------------------------------------------------
 insert into storage.buckets (id, name, public)
 values ('advent-photos', 'advent-photos', true)
@@ -128,8 +90,8 @@ create policy "Fotos publiques"
 drop policy if exists "Admin puja i esborra fotos" on storage.objects;
 create policy "Admin puja i esborra fotos"
   on storage.objects for all to authenticated
-  using (bucket_id = 'advent-photos' and auth.uid() = '11111111-1111-1111-1111-111111111111'::uuid)
-  with check (bucket_id = 'advent-photos' and auth.uid() = '11111111-1111-1111-1111-111111111111'::uuid);
+  using (bucket_id = 'advent-photos' and auth.jwt() ->> 'email' = 'admin@advent.local')
+  with check (bucket_id = 'advent-photos' and auth.jwt() ->> 'email' = 'admin@advent.local');
 
 drop policy if exists "Musica publica" on storage.objects;
 create policy "Musica publica"
@@ -139,11 +101,11 @@ create policy "Musica publica"
 drop policy if exists "Admin puja i esborra musica" on storage.objects;
 create policy "Admin puja i esborra musica"
   on storage.objects for all to authenticated
-  using (bucket_id = 'advent-music' and auth.uid() = '11111111-1111-1111-1111-111111111111'::uuid)
-  with check (bucket_id = 'advent-music' and auth.uid() = '11111111-1111-1111-1111-111111111111'::uuid);
+  using (bucket_id = 'advent-music' and auth.jwt() ->> 'email' = 'admin@advent.local')
+  with check (bucket_id = 'advent-music' and auth.jwt() ->> 'email' = 'admin@advent.local');
 
 -- ------------------------------------------------------------
--- 5. Dades inicials opcionals (un missatge de mostra per dia)
+-- 4. Dades inicials opcionals (un missatge de mostra per dia)
 --    Pots esborrar aquest bloc si vols començar de zero.
 -- ------------------------------------------------------------
 insert into public.calendar_days (day, title, message) values
