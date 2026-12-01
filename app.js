@@ -54,7 +54,7 @@ const state = {
     music_path: '',
     music_enabled: false
   },
-  editMode: false,
+  user: null,
   preview: false,
   opened: new Set(readOpened()),
   editingDay: null,
@@ -77,7 +77,10 @@ const els = {
   adminLogin: $('adminLogin'),
   adminMain: $('adminMain'),
   setupNotice: $('setupNotice'),
-  enterAdminBtn: $('enterAdminBtn'),
+  loginForm: $('loginForm'),
+  pinInput: $('pinInput'),
+  pinChange: $('pinChange'),
+  newPinInput: $('newPinInput'),
   backToCalendarBtn: $('backToCalendarBtn'),
   logoutBtn: $('logoutBtn'),
   adminDays: $('adminDays'),
@@ -444,12 +447,11 @@ async function saveSettings(patch) {
 function showAdmin() {
   els.admin.hidden = false;
   updateBodyLock();
-  if (state.editMode) showAdminMain(); else showAdminLogin();
+  if (state.user) showAdminMain(); else showAdminLogin();
 }
 function hideAdmin() {
   els.admin.hidden = true;
   els.editor.hidden = true;
-  state.editMode = false;
   updateBodyLock();
 }
 function showAdminLogin() {
@@ -457,14 +459,17 @@ function showAdminLogin() {
   els.adminMain.hidden = true;
   els.logoutBtn.hidden = true;
   if (!supabase) {
+    els.pinInput.disabled = true;
+    els.loginForm.querySelector('button').disabled = true;
     els.setupNotice.hidden = false;
     els.setupNotice.textContent = 'Encara no hi ha connexió amb Supabase. Obre config.js, afegeix la Project URL i la clau pública, i segueix la guia SETUP.md. Mentrestant pots veure el calendari amb els missatges de mostra.';
   } else {
+    els.pinInput.disabled = false;
+    els.loginForm.querySelector('button').disabled = false;
     els.setupNotice.hidden = true;
   }
 }
 function showAdminMain() {
-  state.editMode = true;
   els.adminLogin.hidden = true;
   els.adminMain.hidden = false;
   els.logoutBtn.hidden = false;
@@ -641,10 +646,7 @@ function updatePreviewButton() {
   els.previewBtn.setAttribute('aria-pressed', String(state.preview));
 }
 function setPreviewMode(active) {
-  if (active && sessionStorage.getItem('advent-edit') !== '1') {
-    toast('Entra primer a l\'edició per poder previsualitzar-ho tot.');
-    return;
-  }
+  if (active && !state.user) { toast('Entra al panell per poder previsualitzar-ho tot.'); return; }
   state.preview = active;
   const url = new URL(location.href);
   if (active) url.searchParams.set('preview', '1'); else url.searchParams.delete('preview');
@@ -673,17 +675,43 @@ function bindEvents() {
   $('adminBtn').addEventListener('click', showAdmin);
   $('closeAdminBtn').addEventListener('click', hideAdmin);
 
-  els.enterAdminBtn.addEventListener('click', () => {
-    sessionStorage.setItem('advent-edit', '1');
+  els.loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!supabase) { toast('Supabase encara no està configurat.'); return; }
+    const pin = els.pinInput.value.trim();
+    if (!/^\d{6}$/.test(pin)) { toast('El PIN ha de tenir 6 dígits.'); return; }
+    const btn = els.loginForm.querySelector('button');
+    btn.disabled = true; btn.textContent = 'Entrant...';
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: CONFIG.ADMIN_EMAIL,
+      password: pin
+    });
+    btn.disabled = false; btn.textContent = 'Entrar';
+    if (error || !data.session) {
+      console.error('Error en iniciar sessió a Supabase:', error);
+      const msg = error?.message || '';
+      if (/email not confirmed/i.test(msg)) {
+        toast('El correu de l\'admin no està confirmat. Marca "Auto Confirm User" a Supabase.');
+      } else if (/invalid login credentials|invalid password|user not found/i.test(msg)) {
+        toast('Aquest PIN no és correcte. Comprova que has creat l\'usuari admin a Supabase.');
+      } else {
+        toast('No s\'ha pogut entrar: ' + (msg || 'PIN incorrecte.'));
+      }
+      return;
+    }
+    state.user = data.user;
+    els.pinInput.value = '';
     showAdminMain();
     renderCalendar();
-    toast('Mode edició actiu ♥');
+    toast('Benvingut al teu racó secret ♥');
   });
   els.backToCalendarBtn.addEventListener('click', hideAdmin);
 
-  els.logoutBtn.addEventListener('click', () => {
+  els.logoutBtn.addEventListener('click', async () => {
+    if (supabase) await supabase.auth.signOut();
+    state.user = null;
     if (state.preview) setPreviewMode(false);
-    hideAdmin();
+    showAdminLogin();
     renderCalendar();
   });
 
@@ -751,6 +779,22 @@ function bindEvents() {
   document.querySelectorAll('[data-copy-link]').forEach((b) => b.addEventListener('click', copyPublicLink));
   els.previewBtn.addEventListener('click', () => setPreviewMode(!state.preview));
 
+  $('changePinBtn').addEventListener('click', () => {
+    els.pinChange.hidden = false;
+    els.newPinInput.focus();
+  });
+  $('cancelPinBtn').addEventListener('click', () => { els.pinChange.hidden = true; els.newPinInput.value = ''; });
+  $('savePinBtn').addEventListener('click', async () => {
+    const pin = els.newPinInput.value.trim();
+    if (!/^\d{6}$/.test(pin)) { toast('El PIN ha de tenir 6 dígits.'); return; }
+    if (!supabase) { toast('Supabase encara no està configurat.'); return; }
+    const { error } = await supabase.auth.updateUser({ password: pin });
+    if (error) { toast('No s\'ha pogut canviar el PIN.'); console.error(error); return; }
+    els.pinChange.hidden = true;
+    els.newPinInput.value = '';
+    toast('PIN actualitzat ♥');
+  });
+
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     if (!els.editor.hidden) closeEditor();
@@ -769,10 +813,13 @@ async function init() {
   renderCalendar();
   updateBodyLock();
 
-  if (new URLSearchParams(location.search).get('preview') === '1' &&
-      sessionStorage.getItem('advent-edit') === '1') {
-    state.preview = true;
+  if (new URLSearchParams(location.search).get('preview') === '1') state.preview = true;
+
+  if (supabase) {
+    const { data } = await supabase.auth.getSession();
+    state.user = data?.session?.user || null;
   }
+  if (state.preview && !state.user) state.preview = false;
 
   await loadData();
   renderCalendar();

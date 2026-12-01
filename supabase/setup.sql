@@ -1,10 +1,21 @@
 -- ============================================================
--- CONFIGURACIÓ INICIAL — Calendari d'advent ❤️
+-- CONFIGURACIÓ INICIAL — Calendari d'advent ❤️ (AMB PIN)
 -- Copia aquest fitxer sencer a Supabase → SQL Editor → New query → Run
 --
--- NOTA DE SEGURETAT: aquesta versió no demana PIN. La zona d'edició
--- està protegida només per un avís a la web, així que qualsevol persona
--- amb l'enllaç podria modificar les dades. No compartis l'enllaç d'edició.
+-- DESPRÉS D'EXECUTAR AQUEST SQL cal crear l'usuari administrador
+-- des del panell de Supabase (NO des de SQL, perquè un usuari
+-- insertat a mà pot quedar mal format i el login falla):
+--
+--   Authentication → Users → Add user
+--   Email:    admin2@advent.local
+--   Password: el teu PIN de 6 dígits
+--   ✅ Auto Confirm User
+--   → Create user
+--
+-- També és recomanable desactivar "Confirm email" a
+-- Authentication → Sign In / Providers → Email.
+--
+-- El PIN es pot canviar després al panell → Missatge i música.
 -- ============================================================
 
 -- ------------------------------------------------------------
@@ -21,18 +32,28 @@ create table if not exists public.calendar_days (
 alter table public.calendar_days enable row level security;
 
 grant select on public.calendar_days to anon, authenticated;
-grant insert, update, delete on public.calendar_days to anon, authenticated;
+grant insert, update, delete on public.calendar_days to authenticated;
+revoke insert, update, delete on public.calendar_days from anon;
 
-drop policy if exists "Lectura publica dels dies" on public.calendar_days;
+-- Treure qualsevol regla antiga (inclou les de la versió sense PIN)
+do $$
+declare p record;
+begin
+  for p in select policyname from pg_policies
+           where schemaname = 'public' and tablename = 'calendar_days'
+  loop
+    execute format('drop policy if exists %I on public.calendar_days', p.policyname);
+  end loop;
+end $$;
+
 create policy "Lectura publica dels dies"
   on public.calendar_days for select to anon, authenticated
   using (true);
 
-drop policy if exists "Escritura nomes administrador" on public.calendar_days;
 create policy "Escritura nomes administrador"
-  on public.calendar_days for all to anon, authenticated
-  using (true)
-  with check (true);
+  on public.calendar_days for all to authenticated
+  using (auth.jwt() ->> 'email' = 'admin2@advent.local')
+  with check (auth.jwt() ->> 'email' = 'admin2@advent.local');
 
 -- ------------------------------------------------------------
 -- 2. Ajustos (missatge final i música)
@@ -54,18 +75,27 @@ values (1,
 alter table public.admin_settings enable row level security;
 
 grant select on public.admin_settings to anon, authenticated;
-grant insert, update, delete on public.admin_settings to anon, authenticated;
+grant insert, update, delete on public.admin_settings to authenticated;
+revoke insert, update, delete on public.admin_settings from anon;
 
-drop policy if exists "Lectura publica dels ajustos" on public.admin_settings;
+do $$
+declare p record;
+begin
+  for p in select policyname from pg_policies
+           where schemaname = 'public' and tablename = 'admin_settings'
+  loop
+    execute format('drop policy if exists %I on public.admin_settings', p.policyname);
+  end loop;
+end $$;
+
 create policy "Lectura publica dels ajustos"
   on public.admin_settings for select to anon, authenticated
   using (true);
 
-drop policy if exists "Escritura ajustos nomes administrador" on public.admin_settings;
 create policy "Escritura ajustos nomes administrador"
-  on public.admin_settings for all to anon, authenticated
-  using (true)
-  with check (true);
+  on public.admin_settings for all to authenticated
+  using (auth.jwt() ->> 'email' = 'admin2@advent.local')
+  with check (auth.jwt() ->> 'email' = 'admin2@advent.local');
 
 -- ------------------------------------------------------------
 -- 3. Emmagatzematge de fotos i música
@@ -78,31 +108,48 @@ insert into storage.buckets (id, name, public)
 values ('advent-music', 'advent-music', true)
 on conflict (id) do nothing;
 
-drop policy if exists "Fotos publiques" on storage.objects;
+-- Treure les regles de la versió sense PIN
+do $$
+declare p record;
+begin
+  for p in
+    select policyname from pg_policies
+    where schemaname = 'storage' and tablename = 'objects'
+      and (
+        coalesce(qual, '') like '%advent-photos%'
+        or coalesce(qual, '') like '%advent-music%'
+        or coalesce(with_check, '') like '%advent-photos%'
+        or coalesce(with_check, '') like '%advent-music%'
+        or policyname in (
+          'Fotos publiques', 'Admin puja i esborra fotos',
+          'Musica publica', 'Admin puja i esborra musica'
+        )
+      )
+  loop
+    execute format('drop policy if exists %I on storage.objects', p.policyname);
+  end loop;
+end $$;
+
 create policy "Fotos publiques"
   on storage.objects for select to anon, authenticated
   using (bucket_id = 'advent-photos');
 
-drop policy if exists "Admin puja i esborra fotos" on storage.objects;
 create policy "Admin puja i esborra fotos"
-  on storage.objects for all to anon, authenticated
-  using (bucket_id = 'advent-photos')
-  with check (bucket_id = 'advent-photos');
+  on storage.objects for all to authenticated
+  using (bucket_id = 'advent-photos' and auth.jwt() ->> 'email' = 'admin2@advent.local')
+  with check (bucket_id = 'advent-photos' and auth.jwt() ->> 'email' = 'admin2@advent.local');
 
-drop policy if exists "Musica publica" on storage.objects;
 create policy "Musica publica"
   on storage.objects for select to anon, authenticated
   using (bucket_id = 'advent-music');
 
-drop policy if exists "Admin puja i esborra musica" on storage.objects;
 create policy "Admin puja i esborra musica"
-  on storage.objects for all to anon, authenticated
-  using (bucket_id = 'advent-music')
-  with check (bucket_id = 'advent-music');
+  on storage.objects for all to authenticated
+  using (bucket_id = 'advent-music' and auth.jwt() ->> 'email' = 'admin2@advent.local')
+  with check (bucket_id = 'advent-music' and auth.jwt() ->> 'email' = 'admin2@advent.local');
 
 -- ------------------------------------------------------------
 -- 4. Dades inicials opcionals (un missatge de mostra per dia)
---    Pots esborrar aquest bloc si vols començar de zero.
 -- ------------------------------------------------------------
 insert into public.calendar_days (day, title, message) values
   (1, 'Comença el compte enrere', 'Avui comença tot. Gràcies per ser la primera cosa que vull explicar cada matí. ❤️'),
